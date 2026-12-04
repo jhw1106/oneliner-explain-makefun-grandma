@@ -20,13 +20,20 @@ const MAX_LINE_CHARS = 280;
 
 const MAX_LINE_BYTES = MAX_LINE_CHARS * 4;
 
+// A one-line explanation for a grandma should read like a single spoken
+// sentence, not a paragraph and not a fragment: 10-60 words keeps it
+// in that range (the entry as written is 45 words).
+const MIN_WORDS = 10;
+
+const MAX_WORDS = 60;
+
 function abort(reason: string): never {
   console.error("entry rejected:", reason);
 
   process.exit(1);
 }
 
-function checkLine(line: string): { chars: number; bytes: number } {
+function checkLine(line: string): { chars: number; bytes: number; words: number } {
   if (line.trim() === "") {
     abort("the explanation line is blank");
   }
@@ -47,11 +54,19 @@ function checkLine(line: string): { chars: number; bytes: number } {
     abort(`the explanation is ${bytes} bytes; the UTF-8 cap is ${MAX_LINE_BYTES}`);
   }
 
-  return { chars, bytes };
+  const words = line.trim().split(/\s+/).length;
+
+  if (words < MIN_WORDS || words > MAX_WORDS) {
+    abort(
+      `the explanation is ${words} words; a one-line explanation should be ${MIN_WORDS}-${MAX_WORDS} words`,
+    );
+  }
+
+  return { chars, bytes, words };
 }
 
 function main(): void {
-  const { chars, bytes } = checkLine(explanationLine);
+  const { chars, bytes, words } = checkLine(explanationLine);
 
   const targetDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 
@@ -82,7 +97,7 @@ function main(): void {
   }
 
   console.log(
-    `entry.txt written to ${targetDir} (${chars} characters, ${bytes} bytes, verified byte-for-byte)`,
+    `entry.txt written to ${targetDir} (${chars} characters, ${bytes} bytes, ${words} words, verified byte-for-byte)`,
   );
 }
 
